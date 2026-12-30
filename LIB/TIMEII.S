@@ -363,8 +363,9 @@ IIZEROS1   ENT                     ; second entry (X = SLOT)
            ASL
            TAX
 IIZEROS2   ENT                     ; third entry (X = SLOT * 16)
-           STY     :TENUNI
 * HLDLINE
+           DO     0
+           STY     :TENUNI
 :UNITS
            LDA     #%00000001
            AND     :TENUNI
@@ -377,11 +378,35 @@ IIZEROS2   ENT                     ; third entry (X = SLOT * 16)
            BEQ     :EXIT
            LDY     #SECTEN
            JSR     FWRREG1
+           FIN
+
+           DO      1
+           TYA                     ; 1=UNI, 2=TEN, 3=BOTH
+           LSR                     ; C = bit 0, A = bit 1
+           PHA
+           BCC     :TENS
+           LDY     #SECUNI
+           LDA     #0
+           JSR     FWRREG1
+:TENS
+           PLA
+           LSR                     ; C = bit 1
+           BCC     :EXIT
+           LDY     #SECTEN
+           LDA     #0
+           JSR     FWRREG1
+           FIN
+
 :EXIT
            RLSLINE
            RTS
-:TENUNI    HEX     00
+:EXIT
+           RLSLINE
+           RTS
 
+DO         0
+:TENUNI    HEX     00
+           FIN
 
 ********************************
 II30ADJ    ENT
@@ -405,6 +430,7 @@ II30ADJ1   ENT                     ; second entry (X = SLOT)
 II30ADJ2   ENT                     ; third entry (X = SLOT * 16)
            LDA     #32
            STA     BASE_B,X
+           DO      0
 * start delay. Must be > 31.25mS
            LDA     #20             ; 2uS
            STA     :CNTR           ; 4uS
@@ -416,6 +442,11 @@ II30ADJ2   ENT                     ; third entry (X = SLOT * 16)
            BNE     :LOOP2          ; ~3uS => LOOP2 = 9uS
            DEC     :CNTR           ; 6uS
            BNE     :LOOP1          ; ~3uS
+           FIN
+           DO      1
+           LDA     #$80            ; wait 42 ms
+           JSR     WAIT
+           FIN
 * end delay.
            LDA     #0
            STA     BASE_B,X
@@ -521,11 +552,12 @@ GETIIDATE2 ENT                     ; third entry (X = SLOT * 16)
            LSR
            STA     :BVAL
            JMP     :NEXT4          ; go combination
+           DO      0 ; code d'origine
 :NEXT2
            CPY     #DATTEN         ; tens of date
            BNE     :NEXT4
            LDA     :BVAL
-           AND     #%00001000
+           AND     #%00000100
            BEQ     :SLEAP
 :NLEAP                             ; set not leap
            LDA     #$00
@@ -534,6 +566,18 @@ GETIIDATE2 ENT                     ; third entry (X = SLOT * 16)
            LDA     #$FF
 :STOLEAP
            STA     HEXLEA
+           FIN
+           DO      1 ; Correction IA a tester
+:NEXT2
+           CPY     #DATTEN         ; tens of date
+           BNE     :NEXT4
+           LDA     :BVAL
+           AND     #%00000100      ; tc bit : 1 = leap year
+           BEQ     :STOLEAP        ; A = 0 -> not leap
+           LDA     #$FF            ; leap
+:STOLEAP
+           STA     HEXLEA          ; $FF = leap, $00 = not leap
+           FIN
 :NEXT3                             ; remove flags from :BVAL
            LDA     :BVAL
            AND     #%0011
@@ -606,7 +650,7 @@ ISIIDATE   ENT
            TYA
            SEC
            RTS
-:VALDVAL   DFB     0,60,0,60,0,24,0,7,0,100,1,13,1,32
+:VALDVAL   DFB     0,60,0,60,0,24,0,7,0,1,32,1,13,0,100
            FIN
 
            DO      ]E_PRNIIDATE

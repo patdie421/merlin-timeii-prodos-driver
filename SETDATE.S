@@ -10,8 +10,8 @@
 
            USE     LIB/INOUTDATA.H
            USE     LIB/INOUTDATA.E
-           USE     LIB/DATETIME.E
            USE     LIB/DATETIME.H
+           USE     LIB/DATETIME.E
            USE     LIB/STR.H
            USE     LIB/STR.E
            USE     LIB/TIMEII.H
@@ -80,7 +80,6 @@ SETDATE    ENT
            CMP     #"N"
            BEQ     :EXIT
            BNE     :LOOP           ; JMP :LOOP
-           JSR     CROUT
 :SETDATE   JSR     SETIIDATE
 :EXIT
            RTS
@@ -96,12 +95,12 @@ GETDATI
            LDX     #0
            STX     :IDX
 :LOOP      LDY     #5
-           LDA     TABL,X
+           LDA     TABL+1,X
            BNE     :CONT
            JMP     :EXIT
-:CONT      STA     PTR
-           LDA     TABL+1,X
-           STA     PTR+1
+:CONT      STA     PTR+1
+           LDA     TABL,X
+           STA     PTR
 :SLOOPL    LDA     (PTR),Y         ; print label
            BEQ     :FORMAT
            JSR     COUT
@@ -138,10 +137,12 @@ GETDATI
 
            STX     :SAVX
            JMP     :GETNUM1        ; first loop CV/CH not restored
-:GETNUM    LDA     :SAVCV          ; restore VTAB position
-           STA     CV
+:GETNUM
            LDA     :SAVCH          ; restore HTAB position
            STA     CH
+           LDA     :SAVCV          ; restore VTAB position
+           STA     CV
+           JSR     VTAB
 :GETNUM1
            LDA     :FLAG
            AND     #%00000010
@@ -183,14 +184,13 @@ GETDATI
                                    ; Check if VAL >= MIN
            LDA     :VALH           ; VALH = high of VAL
            CMP     :MINH           ; MINH = high of MIN
-           BCC     :FALSE1         ; if MINH < VALH then MIN < VAL
+           BCC     :FALSE1         ; if VALH < MINH then MIN < VAL
            BNE     :TRUE1          ; and if VALH <> NUM2H then
                                    ; VAL > MIN (so VAL >= MIN)
            LDA     :VALL           ; compare low bytes
            CMP     :MINL
            BCS     :TRUE1          ; if VALL >= MINL then VAL >= MIN
 :FALSE1                            ; VAL is < MIN return to Getnum
-           LDA     :FLAG
            JMP     :GETNUM         ; no restart reading
 
 :TRUE1
@@ -204,7 +204,6 @@ GETDATI
            CMP     :VALL
            BCS     :TRUE2          ; if MAXL >= VALL then MAXL >= VALL
 :FALSE2
-           LDA     :FLAG
            JMP     :GETNUM         ; no restart reading
 :TRUE2                             ; we get a valid value
 * update some data for some type of value
@@ -235,7 +234,7 @@ GETDATI
            LDA     #28             ; yes display a label
            STA     CH              ; on the second part
            STRPRNT LEAPSTR         ; of the screen
-           LDA     #%000000100     ; set mask for timeii leap flag
+           LDA     #%00000100     ; set mask for timeii leap flag
            STA     DATE+_LEA
            LDA     #29             ; max day number of month
            BNE     :YEAR1          ; JMP :YEAR1 ; go update months table
@@ -266,11 +265,11 @@ GETDATI
 * update format string for month
            JSR     HEXTODIGI
            TYA
-           CLC
-           ADC     #"0"
+                                   ; CLC
+           ORA     #"0"            ; ADC     #"0"
            STA     SNUMDAY
            TXA
-           ADC     #"0"
+           ORA     #"0"            ; ADC     #"0"
            STA     SNUMDAY+1
            BNE     :OTHERS         ; JMP :OTHERS
 :DAY
@@ -391,41 +390,40 @@ SECMSTRE   EQU     *
                                    ; set before data, GETDATI routine
                                    ; did'nt work properly ...
                                    ; probably an assembler or link bug
-DATISTR    STR     " DATE/TIME SETTING "
+; DATISTR    STR     " DATE/TIME SETTING " (a sup ?)
 * form struct
 HOUR
 :MIN       DFB     0,0
 :MAX       DFB     23,0            ; 23 max
 :FLAG      DFB     0
-:LABEL     ASC     " HOURS: ",00
-:FORMAT    ASC     "[ ] (0-23)",00
+:LABEL     ASC     "   HOURS: ",00
+:FORMAT    ASC     "[  ] (0-23)",00
 MINU
 :MIN       DFB     0,0
 :MAX       DFB     59,0            ; 59 max
 :FLAG      DFB     0
 :LABEL     ASC     " MINUTES: ",00
-:FORMAT    ASC     "[ ] (0-59)",00
+:FORMAT    ASC     "[  ] (0-59)",00
 DAY
 :MIN       DFB     1,0
 :MAX       DFB     31,0
 :FLAG      DFB     %00000001       ; max is external table
-:LABEL     ASC     " DAY: ",00
-:FORMAT    ASC     "[ ] (1-"
+:LABEL     ASC     "     DAY: ",00
+:FORMAT    ASC     "[  ] (1-"
 SNUMDAY    ASC     "XX"            ; max day is function of month
            ASC     ")",00
 MONTH
 :MIN       DFB     1,0
 :MAX       DFB     12,0
 :FLAG      DFB     %00000100       ; nead day adjustment for february
-:LABEL     ASC     " MONTH: ",00
-:FORMAT    ASC     "[ ] (1-12)",00
+:LABEL     ASC     "   MONTH: ",00
+:FORMAT    ASC     "[  ] (1-12)",00
 YEAR
-:MIN       DFB     00,19           ; 1900 first full year of
-                                   ; gregorian calandar.
+:MIN       DFB     00,19           ; 1900 first full year
 :MAX       DFB     99,23           ; 2399 last valid year
 :FLAG      DFB     %00000010       ; year flag => 4 digits
-:LABEL     ASC     " YEAR: ",00
-:FORMAT    ASC     "[ ] (1900-2399)",00
+:LABEL     ASC     "    YEAR: ",00
+:FORMAT    ASC     "[    ] (1900-2399)",00
 TABL       DW      YEAR,MONTH,DAY,HOUR,MINU,0 ; index
 DAYSSTR
 :SUNSTR    ASC     "SUN",00
