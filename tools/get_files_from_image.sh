@@ -85,7 +85,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     line="${line%$'\r'}"
     [ -z "$line" ] && continue
 
-    echo "$line"
+    echo "********** $line **********"
 
 #    name="$(basename "$line")"
 #    rel_dir="$(dirname "$line")"

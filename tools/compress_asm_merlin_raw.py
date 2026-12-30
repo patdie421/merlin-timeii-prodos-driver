@@ -1,12 +1,19 @@
 #!/usr/bin/python3
-# simple, quick and dirty merlin asm file compressor (remove blank chars)
-# generate directly an apple text (bit 7 high if needed)
+# simple, quick and dirty melin asm file compressor (remove blank chars)
+# generate directly an apple text (bit 7 high if needed)  
 import sys
 import fileinput
+import re
+
 from argparse import ArgumentParser
 
 parser = ArgumentParser(description="Compress Merlin 8/16 asm file")
 parser.add_argument("-f", "--file", dest="filename", help="file to compress", metavar="FILE")
+
+MERLIN_TOKEN_RE = re.compile(r'(?:#?"[^"]*"|#?\'[^\']*\')\S*|\S+')
+
+def split_merlin(line: str) -> list[str]:
+   return MERLIN_TOKEN_RE.findall(line)
 
 args = parser.parse_args()
 
@@ -38,11 +45,11 @@ def raw_print(str):
 
 try:
    for line in fileinput.input(args.filename):
-      a=line.split()
+      a=split_merlin(line)
+#      a=line.split()
       l=""
       if a:
-#         if line[0].startswith("*"):
-         if line[0]=="*":
+         if line[0].startswith("*"):
             raw_print(line.rstrip())
             continue
          if line[0]==" " or line[0]=="\t":

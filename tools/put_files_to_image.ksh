@@ -77,7 +77,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
         exit 1
     fi
 
-    echo "$line"
+    echo `pwd` "$line"
     compress_asm_merlin_raw.py < "$line" > "$TMP_RAW"
 
     name="$(basename "$line")"

@@ -1,9 +1,9 @@
 ]E_STRPRINT EQU    0
 ]E_STRCMP1 EQU     0
-]E_STRCMPE1 EQU    0
 ]E_STREWITH1 EQU   0
 ]E_STRSWITH1 EQU   0
 ]E_STRCPY1 EQU     0
+]E_STRCAT1 EQU     0
 
 STRCENTER  MAC
            LDA     #]2
@@ -138,7 +138,7 @@ STRCMP_PA  MAC                     ; pointer and address
            <<<
 
 
-STRCMP_AP  MAC                     ; pointer and address
+STRCMP_AP  MAC                     ; address and pointer
            LDA     #<]1
            STA     STRCMP1+3
            LDA     #>]1

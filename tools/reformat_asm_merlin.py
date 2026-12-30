@@ -3,10 +3,18 @@
 
 import sys
 import fileinput
+import re
 from argparse import ArgumentParser
 
 parser = ArgumentParser(description="Re-indent Merlin 8/16 asm file")
 parser.add_argument("-f", "--file", dest="filename", help="file to re-indent", metavar="FILE")
+
+# MERLIN_TOKEN_RE = re.compile(r'#?"[^"]*"|#?\'[^\']*\'|\S+')
+MERLIN_TOKEN_RE = re.compile(r'(?:#?"[^"]*"|#?\'[^\']*\')\S*|\S+')
+
+
+def split_merlin(line: str) -> list[str]:
+   return MERLIN_TOKEN_RE.findall(line)
 
 args = parser.parse_args()
 
@@ -14,10 +22,18 @@ ftab=12 # tab to instruction column
 ctab=36 # tab to comment column
 isize=8 # instruction max len
 
+
 try:
 #   with open(args.filename, "r", encoding="utf-8") as file:
+   num_ligne=0
    for line in fileinput.input(args.filename):
-      a=line.split()
+      num_ligne=num_ligne+1
+      line=line.rstrip()
+      try:
+         a=split_merlin(line)
+      except:
+         print(f"ERROR - Line: {num_ligne}: {line!r}", file=sys.stderr)
+         raise
       l=""
       if a: # first word of line
          if line[0]==" " or line[0]=="\t":
