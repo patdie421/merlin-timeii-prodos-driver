@@ -1,15 +1,3 @@
-* compatibility layer :
-*  - MEMINI1 : stub (no more temporary buffer)
-*  - SWAPMEM1 : alias of SWAPMEM2
-*  - MEMCPY2 / SWAPMEM (buffer version) : removed
-* zero page $EB-$EE used by MEMCPY and SWAPMEM2 (not reentrant)
-
-           DO      ]E_MEMINI1
-MEMINI1    ENT
-           RTS
-           FIN
-
-
            DO      ]E_MEMCPY
 MCPZP      EQU     $EB
 MEMCPY     ENT
@@ -18,9 +6,9 @@ MEMCPY     ENT
 :DST       DW      $0000           ; must stay at :SRC+2
 :CNT       HEX     00
 :MEMCPY
-           PHAXY                   ; A,X,Y preserved (A modified, as before)
+           PHAXY                   ; A,X,Y preserved
 
-           LDX     #3              ; copy :SRC,:DST (4 bytes) to SWPZP
+           LDX     #3              ; copy :SRC,:DST (4b) to SWPZP
 :CP        LDA     :SRC,X
            STA     MCPZP,X
            DEX
@@ -40,18 +28,17 @@ MEMCPY     ENT
            FIN
 
 
-           DO      ]E_SWAPMEM1+E_SWAPMEM2
+           DO      ]E_SWAPMEM1
 SWPZP      EQU     $EB             ; 4 bytes, zero page
 SWAPMEM1   ENT
-SWAPMEM2   ENT
-           JMP     :SWAPMEM2
+           JMP     :SWAPMEM
 :A         DW      $0000
 :B         DW      $0000           ; must stay at :A+2
 :CNT       HEX     00
-:SWAPMEM2
+:SWAPMEM
            PHAXY                   ; A,X,Y preserved
 
-           LDX     #3              ; copy :A,:B (4 bytes) to SWPZP
+           LDX     #3              ; copy :A,:B (4b) to SWPZP
 :CP        LDA     :A,X
            STA     SWPZP,X
            DEX
@@ -73,4 +60,3 @@ SWAPMEM2   ENT
            PLYXA
            RTS
            FIN
-

@@ -40,7 +40,8 @@ MEMCPYM    MAC
 * ]2 : address of zone B
 * ]3 : byte count, ex: #39 (0 = 256)
 * A modified (X,Y preserved)
-* needs ]E_SWAPMEM1 = 1 (or ]E_SWAPMEM2) and SWAPMEM1 EXT
+* needs ]E_SWAPMEM1 = 1 (or ]E_SWAPMEM2)
+* and SWAPMEM1 EXT
 *
 SWAPMEMM   MAC
            LDA     #<]1
@@ -125,9 +126,8 @@ PLYX       MAC
 
 *
 * save Zero Page Pointer (2 bytes) to the stack
-* (use  PLZPP to restore)
+* (use PLZPP to restore)
 *
-
 PHZPP      MAC
            LDA     ]1
            PHA
@@ -139,6 +139,7 @@ PHZPP      MAC
 *
 * restore Zero Page Pointer (2 bytes) from the stack
 * (used to restore PHZPP)
+*
 PLZPP      MAC
            PLA
            STA     ]1+1
@@ -147,14 +148,16 @@ PLZPP      MAC
            <<<
 
 *
-* Usage  : PHZP4B $EB   (saves $EB,$EC,$ED,$EE)
-* ]1     : zero page address of 1st byte, must be <= $FC (above, zp,X wraps
-*          inside page 0 : wrong bytes, NO assembly error)
-* Regs   : A,X modified, Y untouched. Flags N,Z,C modified
-* Stack  : 4 bytes. Must be restored by PLZP4B with the SAME address
-* Notes  : X is overwritten (save it first with PHXY if needed)
+* Usage  : PHZP4B $EB (saves $EB,$EC,$ED,$EE)
+* ]1     : ZP addr of 1st byte, must be <= $FC
+*          (above, zp,X wraps in page 0 : wrong bytes,
+*          NO assembly error)
+* Regs   : A,X modified, Y untouched. N,Z,C modified
+* Stack  : 4 bytes. Restore with PLZP4B (SAME addr)
+* Notes  : X overwritten (save with PHXY if needed)
 *          Uses Merlin variable ]SV (reserved name)
 *          Size : 10 bytes
+*
 PHZP4B     MAC
            LDX     #0
 ]SV        LDA     ]1,X
@@ -166,14 +169,17 @@ PHZP4B     MAC
 
 
 *
-* Usage  : PLZP4B $EB   (restores $EB,$EC,$ED,$EE saved by PHZP4B $EB)
-* ]1     : same zero page address as the matching PHZP4B (<= $FC)
-* Regs   : A,X modified, Y untouched. Flags N,Z modified, carry PRESERVED
-*          (a result can be returned in C just before the RTS)
-* Stack  : pops 4 bytes (LIFO). Every exit path must go through PLZP4B
+* Usage  : PLZP4B $EB (restores $EB..$EE saved by
+*          PHZP4B $EB)
+* ]1     : same ZP addr as matching PHZP4B (<= $FC)
+* Regs   : A,X modified, Y untouched. N,Z modified,
+*          carry PRESERVED (return result in C before RTS)
+* Stack  : pops 4 bytes (LIFO). Every exit path must
+*          go through PLZP4B
 * Notes  : A is lost (return results in C, X or Y)
 *          Uses Merlin variable ]RS (reserved name)
 *          Size : 8 bytes
+*
 PLZP4B     MAC
            LDX     #3
 ]RS        PLA

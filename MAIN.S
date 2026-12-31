@@ -51,7 +51,7 @@ MENU
            LDA     BASH
            STA     DISPBAS+2
 
-           JSR     PRNIIDATE       ; print "RAW" date
+           JSR     PRNIIDATEA      ; print "RAW" date
            JSR     CROUT2          ;
 
            JSR     ISIIDATE        ; check if date "can be" correct
@@ -91,11 +91,9 @@ MENU
            JMP     MENU
 :5
            CMP     #"5"
-           BNE     :GETKEY
-QUIT1
-           MLI_CALL QUIT;QUITP
-           BRK                     ; on "QUIT" error goto to monitor
-QUITP      D_QUIT
+           BEQ     QUIT1
+:DEFAULT
+           BNE     :GETKEY         ; JMP :GETKEY
 
 
 DISPSLOT   ENT
@@ -103,9 +101,14 @@ DISPSLOT   ENT
            STRPRNT SLOTSTR
            LDA     SLOT
            JSR     PRBYTE
-           JMP     CROUT2 ; use the RTS from CROUT2 to return (-1 
-           ; JSR     CROUT2
-           ; RTS
+           JSR     CROUT2
+           RTS
+
+
+QUIT1
+           MLI_CALL QUIT;QUITP
+           BRK                     ; on "QUIT" error goto to monitor
+QUITP      D_QUIT
 
 
 GETSLOT
@@ -161,11 +164,11 @@ GSLOTSTR   STR     " SELECT 1 TO 7:"
 SLOTSTR    STR     "SLOT: "
 INVALSTR   STR     "INVALID DATE! CHECK SLOT AND/OR AJSUT IT"
 TITLESTR   STR     "TIME II CLOCK CARD"
-* YOURSTR    STR     "YOUR DATE: "
-* CRRCTSTR   STR     "CONFIRM DATE ADJUSTMENT (Y/N) "
+YOURSTR    STR     "YOUR DATE: "
+CRRCTSTR   STR     "CONFIRM DATE ADJUSTMENT (Y/N) "
 DATESTR    STR     "CURRENT DATE: "
 MENUSTR    DB      MENUSTRE-MENUSTRS
-MENUSTRS   ASC     "(1) SELECT ANOTHER SLOT",8D
+MENUSTRS   ASC     "(1) SELECT AN OTHER SLOT",8D
            ASC     "(2) DATE/TIME ADJUSTMENT",8D
            ASC     "(3) SECONDS ADJUSTMENT",8D
            ASC     "(4) INSTALL PRODOS DRIVER",8D

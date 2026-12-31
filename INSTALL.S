@@ -26,7 +26,7 @@ BLKSZ      EQU     $200
 
 
 INSTINIT   ENT
-           MEMINIT SWPMMTMP        ; clean memory used for mem swaping
+                                   ; MEMINIT SWPMMTMP ; clean memory for mem swaping
            JSR     GETPREFIX       ; get current prefix
            BCS     :EXIT
            JSR     TOREALPATH      ; combine prefix and mypath
@@ -39,9 +39,8 @@ INSTINIT   ENT
 GETMYPATH  ENT
 *
 * read "my path" from "command line" and store it in MYPATH
-* PATHNAME = "/EX/AMPLE/CMD" => MYPATH = "/EX/AMPLE"
-* PATHNAME = "EX/AMPLE/CMD" => MYATH = "EX/AMPLE"
-* PATHNAME = CMD => MYPATH = ""
+* PATHNAME = /EX/AMPLE/CMD => MYPATH = /EX/AMPLE
+*
 * in: PATHNAME (PRODOS.H.S)
 * out: MYPATH (MEMALLOC.H.S)
 * A,X,Y modified
@@ -63,9 +62,9 @@ GETMYPATH  ENT
            DEX                     ; pointer before last '/'
            STX     MYPATH          ; fix MYPATH size
 * copy PATHNAME to MYPATH len
-           LDY     #0              ; dest char index
+           LDY     #0              ; dest char point
 :LOOP2
-           CPY     MYPATH          ; Y == MYPATH len ?
+           CPY     MYPATH          ; Y = MYPATH len ?
            BEQ     :OKEXIT         ; yes, copy done
            LDA     PATHNAME+1,Y
            AND     #%01111111      ; to ascii
@@ -85,7 +84,7 @@ TOREALPATH ENT
 *
 * Convert MYPATH to asbolute path :
 * MYPATH = /XX/YY => MYPATH = /XX/YY
-* MYPATH = XX/YY  => MYPATH = /PREFIX/XX/YY
+* MYPATH = XX/YY  => MYPATH = PREFIX/XX/YY
 * MYPATH = '' <empty string> => MYPATH = PREFIX
 *
 * in: PREFIX (MEMALLOC.H.S)
@@ -93,17 +92,17 @@ TOREALPATH ENT
 * A,X,Y modified
 *
 ********************************
-           LDA     #0              ; init vars, A=0
+           LDA     #0              ; init vars
            TAY                     ; and Y=0
-           STA     TMPSTR          ; 0 (A) => empty TMPSTR
-* MYPATH == '' ?
+           STA     TMPSTR          ; empty TMPSTR
+* MYPATH = ''
            CMP     MYPATH          ; is MYPATH 0 length string
            BEQ     :COPYPRFX       ; empty path => MYPATH = PREFIX
            LDA     MYPATH+1
            CMP     #'/'            ; first char is "/" : absolute path
            BEQ     :EXIT           ; prefix not used => MYPATH is REALPATH
 
-* MYPATH == XX/YY ?
+* MYPATH = XX/YY
 :LOOP1                             ; save MYPATH to TMPSTR
            CPY     MYPATH
            BEQ     :NEXT1
@@ -128,12 +127,13 @@ TOREALPATH ENT
            BNE     :LOOP2          ; JMP :LOOP2
 :NEXT2
            STX     MYPATH
-* Append TMPSTR to MYPATH if needed
            LDA     TMPSTR
            BEQ     :EXIT           ; TMPSTR empty string MYPATH is good
-           LDA     #'/'            ; Append '/'
-           STA     MYPATH+1,X      ;  to MYPATH
+* append '/' to MYPATH
+           LDA     #'/'
+           STA     MYPATH+1,X
            INX
+* append TMPSTR to MYPATH
            LDY     #0
 :LOOP3
            CPY     TMPSTR
@@ -161,7 +161,7 @@ GETPREFIX  ENT
            JSR     MLIERRCLR
            MLI_CALL GETPRFX;PREFIXP
            BCC     :OK
-           LDX     #"O"             ; error exit code
+           LDX     "O"             ; error exit code
            JMP     MLIERROR
 :OK
            LDA     PREFIX
@@ -180,7 +180,6 @@ FILEDEL
 * in: PATHNAME (PRODOS.H.S) : path of file to delete (basename)
 *     (PATHNAME is modified during operation but restored
 *     before exit)
-* in: DELFLAG 
 * A,X,Y modified
 *
 ********************************
@@ -205,7 +204,7 @@ FILEDEL
            BNE     :LOOP
            STX     PATHNAME        ; update PATHNAME length
 * real file deletion or simulation ?
-           LDA     DELFLAG         ; test delete option (see FILEDEL)
+           LDA     DELFLAG         ; test delete option
            BNE     :NOTDEL         ; not zero, no deletion
 * MLI call to delete file
            LDA     #<PATHNAME      ; DEFLAG = 0 => real deletion
@@ -234,7 +233,6 @@ FILECPY    ENT
 * in: :SRCPTR - address of source filename (FILECPY+3)
 * in: :DSTPTR - address of destination filename (FILECPY+5)
 * A,X,Y modified
-* see MACRO
 *
 ********************************
            JMP     :FILECPY
@@ -249,7 +247,7 @@ FILECPY    ENT
            STA     OPENP1+OP_PATH+1
            MLI_CALL OPEN;OPENP1
            BCC     :OK1
-           LDX     #"G"
+           LDX     "G"
            JMP     :ERREXIT
 :OK1
 * prepare source MLI data
@@ -281,13 +279,13 @@ FILECPY    ENT
 * create dest
            MLI_CALL CREATE;CREATEP
            BCC     :OK2
-           LDX     #"H"
+           LDX     "H"
            JMP     :ERREXIT
 :OK2
 * open dest
            MLI_CALL OPEN;OPENP2
            BCC     :OK3
-           LDX     #"I"
+           LDX     "I"
            JMP     :ERREXIT
 :OK3
 * update MLI structure for dest file
@@ -299,7 +297,7 @@ FILECPY    ENT
 :LOOP
            MLI_CALL READ;READP
            BCC     :OK4
-           LDX     #"J"
+           LDX     "J"
            JMP     :EOFORERR
 :OK4
            LDA     READP+RD_TCNT
@@ -312,7 +310,7 @@ FILECPY    ENT
 
            MLI_CALL WRITE;WRITEP
            BCC     :OK5
-           LDX     #"C"
+           LDX     "C"
            BNE     :ERREXIT        ; JMP :ERREXIT
 :OK5
            INY
@@ -403,7 +401,7 @@ GETVOLS    ENT
            STA     ONLINEP+OL_UNI
            MLI_CALL ONLINE;ONLINEP
            BCC     :OK1
-           LDX     #"A"
+           LDX     "A"
            JMP     MLIERROR
 :OK1
            RTS
@@ -411,7 +409,7 @@ GETVOLS    ENT
 
 ********************************
 PRINTVOLS  ENT
-* [ to move in INSTGUI.S ]
+*
 * print (using COUNT) volumes list.
 * name of volume is prefixed by a letter in parentheses
 *
@@ -432,7 +430,7 @@ PRINTVOLS  ENT
            ASL
            ASL
            ASL
-:FIRSTL    TAX                     ; X = :COUNTER * 16
+:FIRSTL    TAX     X = :COUNTER * 16
            LDA     RWBUFF,X        ; read dev and filename length
            BEQ     :EXIT           ; null => no more volume
            AND     #%00001111      ; get Volume name length
@@ -520,7 +518,7 @@ LOADVOL    ENT
 :RDBLK                             ; read loop
            MLI_CALL READ;READP
            BCC     :OK3
-           LDX     #"C"
+           LDX     "C"
            BNE     :EOFORERR       ; JMP :EOFORERR
 * next buffer block address
 :OK3
@@ -663,7 +661,7 @@ INSTDRV    ENT
            BCS     :EXIT
            JSR     LOADVOL         ; reload file list from directory
            BCS     :EXIT
-           JSR     FINDUPTOME      ; find my position in directory entry
+           JSR     FINDUPTOME      ; find position in directory entry
            JSR     BUBBLEUP        ; move ME up
            JSR     WRVOLDIR        ; write dir entries to disk
 :EXIT      RTS
@@ -757,7 +755,7 @@ NBFOUND    ENT                     ; number of entry in SYSFENTS
 ********************************
 FINDMECB
 *
-* "Find up to me" callback used with FILE_ITER
+* Find up to me callback used with FILE_ITER
 * list all files with SYSTEM type and ".SYSTEM" extension
 * who are before "me" in directory entries
 * and store it in SYSFENTS and update NBFOUND accordingly
@@ -804,7 +802,7 @@ TOPTHNME   ENT
 *
 * copy selection to PATHNAME
 *
-* in: A
+* in: Y
 * in: RWBUFF
 * out: PATHNAME
 * out: DRVSLT

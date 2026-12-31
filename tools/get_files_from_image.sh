@@ -1,4 +1,4 @@
-#!/usr/bin/env ksh
+#!/usr/bin/env ksh -x
 set -eu
 
 OUT_DIR="."
@@ -100,8 +100,8 @@ while IFS= read -r line || [ -n "$line" ]; do
             img_path="$rel_dir/$name"
         fi
     else
-        if [ -n "PREFIX" ]; then
-            img_path="$PREFIX/$name"
+        if [ -n "$PREFIX" ]; then
+            img_path="${PREFIX}/$name"
         else
             img_path="$name"
         fi
